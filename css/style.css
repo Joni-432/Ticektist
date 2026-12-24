@@ -266,6 +266,15 @@ button { cursor: pointer; }
 .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 24px; }
 .site-footer h4 { color: #fff; margin: 0 0 12px; }
 .site-footer a { display: block; color: #cfc6be; margin: 6px 0; font-size: 14px; }
+.footer-grid > div:not(:first-child) a {
+  width: fit-content;
+  transition: color 0.22s ease, transform 0.22s ease;
+}
+.footer-grid > div:not(:first-child) a:hover,
+.footer-grid > div:not(:first-child) a:focus-visible {
+  color: var(--coral);
+  transform: translateX(6px);
+}
 .footer-bottom { display: flex; justify-content: space-between; margin-top: 28px; font-size: 13px; color: #8d837b; }
 .trust { display: flex; gap: 10px; margin-top: 14px; }
 .trust span, .trust button {
@@ -575,7 +584,9 @@ html.motion-ready .btn-lime.reveal.is-visible:hover { transform: translateY(-2px
   html.motion-ready .hero-photo.reveal.is-visible { transform: rotate(4deg); }
   .btn, .btn:hover, .btn:active, .event-card, .event-card:hover, .event-card .thumb img,
   .cat-tile, .cat-tile:hover, .how-card, .how-card:hover, .review-card, .review-card:hover,
-  .trust span, .trust button, .trust span:hover, .trust button:hover {
+  .trust span, .trust button, .trust span:hover, .trust button:hover,
+  .footer-grid > div:not(:first-child) a,
+  .footer-grid > div:not(:first-child) a:hover {
     transition: none;
     transform: none;
   }
