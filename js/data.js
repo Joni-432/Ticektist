@@ -84,7 +84,7 @@ TICKETIST.events = [
     note: "Doors open at 08:30. Bring a photo ID — tickets are checked at the entrance with your digital QR code.",
     tickets: [
       { id: "early", name: "Early Bird", price: 10, qty: 100, sold: 100, desc: "Limited launch price for the first 100 tickets.", soldOut: true },
-      { id: "ga", name: "General Admission", price: 15, qty: 600, sold: 468, available: 132, desc: "Full-day access to every stage and the expo." },
+      { id: "ga", name: "General Admission", price: 15, qty: 600, sold: 469, available: 131, desc: "Full-day access to every stage and the expo." },
       { id: "vip", name: "VIP", price: 35, qty: 80, sold: 68, available: 12, desc: "Front-row seating, speaker lounge and after-party access." }
     ]
   }),
@@ -337,7 +337,10 @@ TICKETIST.seedBookings = [
   { id: "TK-8G8V8K7G", userId: "arta", eventId: "standup", status: "confirmed", items: [{ type: "Standard", qty: 2, price: 8 }], total: 16.80, refundable: true },
   { id: "TK-7NY6FAZR", userId: "arta", eventId: "urban-nights", status: "confirmed", items: [{ type: "Pre-sale", qty: 2, price: 5 }], total: 16.80, refundable: true },
   { id: "TK-3PEK8KQZ", userId: "arta", eventId: "ai-future", status: "confirmed", items: [{ type: "Standard", qty: 1, price: 30 }], total: 31.52, refundable: true },
-  { id: "TK-H9R6A7B", userId: "arta", eventId: "comedy-roast", status: "cancelled", items: [{ type: "Standard", qty: 1, price: 8 }], total: 8.40, refundable: false }
+  { id: "TK-H9R6A7B", userId: "arta", eventId: "comedy-roast", status: "cancelled", items: [{ type: "Standard", qty: 1, price: 8 }], total: 8.40, refundable: false },
+  { id: "TK-PAST01", userId: "arta", eventId: "autumn-sounds", status: "confirmed", items: [{ type: "General Admission", qty: 2, price: 18 }], total: 37.80, refundable: false },
+  { id: "TK-PAST02", userId: "arta", eventId: "devfest", status: "confirmed", items: [{ type: "General Admission", qty: 2, price: 10 }], total: 21.00, refundable: false },
+  { id: "TK-PAST03", userId: "arta", eventId: "comedy-roast", status: "confirmed", items: [{ type: "Standard", qty: 1, price: 8 }], total: 8.40, refundable: false }
 ];
 
 TICKETIST.seedTickets = [
@@ -348,7 +351,12 @@ TICKETIST.seedTickets = [
   { id: "005421", bookingId: "TK-8G8V8K7G", eventId: "standup", userId: "arta", type: "Standard", code: "STND-UP02-PRIS-HTIN", checkedIn: false },
   { id: "005430", bookingId: "TK-7NY6FAZR", eventId: "urban-nights", userId: "arta", type: "Pre-sale", code: "URBN-NITE-0001-AAAA", checkedIn: false },
   { id: "005431", bookingId: "TK-7NY6FAZR", eventId: "urban-nights", userId: "arta", type: "Pre-sale", code: "URBN-NITE-0002-BBBB", checkedIn: false },
-  { id: "005440", bookingId: "TK-3PEK8KQZ", eventId: "ai-future", userId: "arta", type: "Standard", code: "AIFU-TURE-0001-CCCC", checkedIn: false }
+  { id: "005440", bookingId: "TK-3PEK8KQZ", eventId: "ai-future", userId: "arta", type: "Standard", code: "AIFU-TURE-0001-CCCC", checkedIn: false },
+  { id: "005301", bookingId: "TK-PAST01", eventId: "autumn-sounds", userId: "arta", type: "General Admission", code: "PAST-AUTM-0001-DDDD", checkedIn: true },
+  { id: "005302", bookingId: "TK-PAST01", eventId: "autumn-sounds", userId: "arta", type: "General Admission", code: "PAST-AUTM-0002-EEEE", checkedIn: true },
+  { id: "005303", bookingId: "TK-PAST02", eventId: "devfest", userId: "arta", type: "General Admission", code: "PAST-DEVF-0001-FFFF", checkedIn: true },
+  { id: "005304", bookingId: "TK-PAST02", eventId: "devfest", userId: "arta", type: "General Admission", code: "PAST-DEVF-0002-GGGG", checkedIn: true },
+  { id: "005305", bookingId: "TK-PAST03", eventId: "comedy-roast", userId: "arta", type: "Standard", code: "PAST-ROST-0001-HHHH", checkedIn: true }
 ];
 
 TICKETIST.favorites = ["wine-fair", "jazz-fortress", "marathon", "digital-future", "summer-beats"];
