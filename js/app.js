@@ -161,7 +161,7 @@
         <div>
           <a class="logo" href="#home" style="color:#fff"><span class="logo-mark">🎟</span><span>Ticket<em>ist</em></span></a>
           <p>Discover events worth remembering. Concerts, festivals, conferences and workshops across Kosovo — with tickets in your pocket in seconds.</p>
-          <div class="trust"><span>Secure checkout</span><span>QR tickets</span></div>
+          <div class="trust"><button type="button">Secure checkout</button><button type="button">QR tickets</button></div>
         </div>
         <div>
           <h4>Discover</h4>
@@ -1357,6 +1357,59 @@
     return { a: a || "home", b };
   }
 
+  let revealObserver;
+
+  function markReveal(el, extra, delay) {
+    if (!el || el.classList.contains("reveal") || el.closest(".leaflet-container") || el.closest(".map-box")) return;
+    el.classList.add("reveal");
+    if (extra) el.classList.add(extra);
+    if (delay) el.style.setProperty("--reveal-delay", delay + "ms");
+  }
+
+  function animatePage() {
+    if (revealObserver) revealObserver.disconnect();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.documentElement.classList.toggle("motion-ready", !reduce);
+    if (reduce) return;
+
+    $$("#app section, #app .hero, #app .auth-page, #app .dash, #app .confirm").forEach((el, i) => {
+      markReveal(el, "", Math.min(i, 4) * 40);
+    });
+    $$("#app .kicker, #app h1, #app h2, #app h3, #app .lead, #app .section-head p, #app .hero .lead, #site-footer h4, #site-footer p").forEach((el, i) => {
+      markReveal(el, "", (i % 6) * 50);
+    });
+    $$("#app p, #app .meta, #app .stats > div, #app .org-stats > div").forEach((el, i) => {
+      markReveal(el, "", (i % 5) * 40);
+    });
+    $$("#app img, #app .hero-photo, #app .hero-photo-2, #app .admit-card, #app .check-pill, #app .auth-visual img, #app .event-hero img").forEach((el, i) => {
+      markReveal(el, el.classList.contains("hero-photo-2") || el.closest(".hero-visual") ? "reveal-right" : "reveal-scale", (i % 6) * 60);
+    });
+    $$(".featured-grid, .event-grid, .cat-grid, .review-grid, .how-grid, .info-row, .stat-grid, .footer-grid").forEach((grid) => {
+      [...grid.children].forEach((child, i) => markReveal(child, "reveal-up", i * 70));
+    });
+    $$("#app .panel, #app .org-card, #app .ticket-row, #app .booking-row, #app .info-card, #app .review-item, #app .ticket-panel, #app .search-card, #app .newsletter, #app .how, #app .org-promo, #site-footer .trust button").forEach((el, i) => {
+      markReveal(el, "reveal-scale", (i % 6) * 55);
+    });
+    markReveal($("#site-header .header-inner"), "reveal-left", 0);
+    markReveal($(".newsletter form"), "reveal-right", 80);
+
+    revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        revealObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+
+    $$(".reveal").forEach((el) => revealObserver.observe(el));
+    requestAnimationFrame(() => {
+      $$(".reveal").forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.92 && rect.bottom > 0) el.classList.add("is-visible");
+      });
+    });
+  }
+
   function render() {
     header();
     footer();
@@ -1374,6 +1427,7 @@
     else if (a === "organizer") organizer(b || "overview");
     else if (a === "admin") admin(b || "overview");
     else home();
+    animatePage();
     if (section) {
       requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } else {
