@@ -20,8 +20,11 @@
   <button class="bot-launch" id="bot-launch" aria-label="Open TicketistBot">💬</button>
   <aside class="bot" id="bot" aria-live="polite">
     <header>
-      <strong>TicketistBot</strong>
-      <div style="opacity:.7;font-size:12px">Basic mode · instant answers</div>
+      <div>
+        <strong>TicketistBot</strong>
+        <div style="opacity:.7;font-size:12px">Basic mode · instant answers</div>
+      </div>
+      <button type="button" id="bot-close" aria-label="Close chat">×</button>
     </header>
     <div class="msgs" id="bot-msgs"></div>
     <div class="quick" id="bot-quick"></div>
@@ -29,6 +32,7 @@
       <input id="bot-input" placeholder="Ask about events, tickets…" />
       <button class="btn btn-coral" type="submit">Send</button>
     </form>
+    <p class="fine">TicketistBot can be imperfect. Never share passwords or card details.</p>
   </aside>
 
   <div class="modal-backdrop" id="qr-modal">

@@ -35,6 +35,11 @@
     if (n === 1) return "Starts tomorrow";
     return `Starts in ${n} days`;
   }
+  function lineChart(values) {
+    const max = Math.max(...values);
+    const pts = values.map((v, i) => `${(i / (values.length - 1)) * 100},${100 - (v / max) * 86}`).join(" ");
+    return `<svg class="line-chart" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#e8573d" stroke-width="1.6" points="${pts}"></polyline></svg>`;
+  }
   function qrSvg(text) {
     try {
       const qr = qrcode(0, "M");
@@ -52,7 +57,7 @@
     setTimeout(() => t.classList.remove("show"), 2400);
   }
   function save() {
-    localStorage.setItem("ticketist-state", JSON.stringify({
+    localStorage.setItem("ticketist-state-v2", JSON.stringify({
       role: state.role,
       events: state.events,
       bookings: state.bookings,
@@ -65,7 +70,7 @@
     }));
   }
   function load() {
-    const raw = localStorage.getItem("ticketist-state");
+    const raw = localStorage.getItem("ticketist-state-v2");
     const base = {
       role: "guest",
       events: JSON.parse(JSON.stringify(D.events)),
@@ -78,10 +83,10 @@
       checkout: null,
       filters: defaultFilters(),
       scanLog: [],
-      checkedIn: 1
+      checkedIn: 0
     };
     if (!raw) return base;
-    try { return Object.assign(base, JSON.parse(raw), { filters: defaultFilters(), scanLog: [], checkedIn: 1 }); }
+    try { return Object.assign(base, JSON.parse(raw), { filters: defaultFilters(), scanLog: [], checkedIn: 0 }); }
     catch { return base; }
   }
   function defaultFilters() {
@@ -236,7 +241,7 @@
   }
 
   function home() {
-    const featured = eventById("tech-summit");
+    const featured = ["tech-summit", "prishtina-live", "ai-future"].map(eventById);
     const popular = ["prishtina-live", "tech-summit", "football", "summer-beats"].map(eventById);
     const upcoming = ["museum-night","tech-summit","standup","urban-nights","web-workshop","women-tech","prishtina-live","neon-rooftop"].map(eventById);
     const near = upcoming.slice(0, 4);
@@ -274,18 +279,7 @@
 
       <section class="section" id="featured"><div class="wrap">
         <div class="section-head"><div><div class="kicker">Featured</div><h2>Don't miss these headliners</h2></div><a class="btn btn-outline" href="#explore">All events →</a></div>
-        <div class="headliner">
-          <img src="assets/img/summit-headliner.jpg" alt="${featured.title}" />
-          <div class="headliner-body">
-            <div class="cat-label tech">TECH & BUSINESS</div>
-            <h2>${featured.title}</h2>
-            <p>${featured.summary}</p>
-            <p class="meta">📅 ${fmtDate(featured.date)} · ${featured.start}</p>
-            <p class="meta">📍 ${featured.venue}, ${featured.city}</p>
-            <p><b>From €15</b> · ${featured.going} going</p>
-            <a class="btn btn-coral" href="#event/${featured.id}">Get tickets</a>
-          </div>
-        </div>
+        <div class="featured-grid">${featured.map(eventCard).join("")}</div>
       </div></section>
 
       <section class="section" id="categories"><div class="wrap">
@@ -861,14 +855,22 @@
       main.innerHTML = `
         <div class="banner"><div><div>Hey ${u.first} 👋</div><b>Your next event is tomorrow.</b><div>${next.title} · Palace of Youth and Sports · Fri, Oct 30 · 09:00</div></div><a class="btn btn-coral" href="#attendee/tickets">Show my tickets</a></div>
         <div class="stat-grid">
-          <div class="stat-card dark"><small>Upcoming events</small><b>4</b></div>
-          <div class="stat-card"><small>Tickets</small><b>${myTickets.length}</b></div>
-          <div class="stat-card"><small>Bookings</small><b>${myBookings.length}</b></div>
-          <div class="stat-card"><small>Favorites</small><b>${state.favorites.length}</b></div>
-          <div class="stat-card"><small>Total spent</small><b>€243.60</b></div>
+          <div class="stat-card dark"><small>Upcoming events</small><b>4</b><small>Events you're going to</small></div>
+          <div class="stat-card"><small>Tickets</small><b>${myTickets.length}</b><small>Active & used tickets</small></div>
+          <div class="stat-card"><small>Total bookings</small><b>${myBookings.length}</b><small>€243.60 spent</small></div>
+          <div class="stat-card"><small>Favorite events</small><b>${state.favorites.length}</b><small>Saved for later</small></div>
         </div>
-        <h3>Coming up</h3>
-        ${groupTickets(upcomingTickets)}`;
+        <div class="alert-ok">You have 1 past event to review. <a href="#event/autumn-sounds">Share your experience</a></div>
+        <div class="form-grid">
+          <div>
+            <div class="section-head"><h3>Upcoming events</h3><a href="#attendee/tickets">All tickets</a></div>
+            ${groupTickets(upcomingTickets)}
+          </div>
+          <div>
+            <div class="section-head"><h3>Notifications</h3><a href="#attendee/notifications">View all</a></div>
+            ${state.notifications.slice(0, 4).map((n) => `<div class="org-card"><b>${n.unread ? "New · " : ""}${n.title}</b><p class="meta">${n.body}</p><div class="meta">${n.time}</div></div>`).join("")}
+          </div>
+        </div>`;
       bindTicketButtons();
     } else if (tab === "tickets") {
       main.innerHTML = `<h1>My tickets</h1><p class="meta">Your digital wallet. Open a ticket to show its QR code at the entrance.</p>
@@ -980,7 +982,7 @@
     const mine = state.events.filter((e) => e.organizerId === "kth");
     if (tab === "overview") {
       main.innerHTML = `
-        <div class="section-head"><div><h1>Good evening, Driton</h1><p class="meta">Here's how Kosovo Tech Hub is doing.</p></div><a class="btn btn-outline" href="#organizer/checkin">Check-in</a></div>
+        <div class="section-head"><div><h1>Good evening, Driton</h1><p class="meta">Here's how Kosovo Tech Hub is doing.</p></div><div><a class="btn btn-outline" href="#organizer/checkin">Check-in</a> <a class="btn btn-coral" href="#organizer/create">+ Create event</a></div></div>
         <div class="stat-grid">
           <div class="stat-card dark"><small>Revenue</small><b>€17,415.00</b><small>+€2,135.00 last 7 days</small></div>
           <div class="stat-card"><small>Tickets sold</small><b>1,212</b><small>Across all events</small></div>
@@ -989,7 +991,7 @@
           <div class="stat-card"><small>Check-ins</small><b>211</b><small>88% attendance rate</small></div>
         </div>
         <div class="form-grid" style="margin-top:16px">
-          <div class="panel"><div class="section-head"><b>Revenue · last 30 days</b><a href="#organizer/analytics">Full analytics</a></div><div class="chart">${[40,70,55,80,45,38,90,60,42,50,48,72,40,35,95,30,55,28].map((h) => `<i style="height:${h}%"></i>`).join("")}</div></div>
+          <div class="panel"><div class="section-head"><b>Revenue · last 30 days</b><a href="#organizer/analytics">Full analytics</a></div>${lineChart([280,420,610,380,300,340,720,410,360,520,300,280,760,240,330,180,540,260])}</div>
           <div class="panel"><b>Attendance</b><div class="gauge"><span>88%<small>CHECKED IN</small></span></div><p>210 of 240 tickets were scanned at past events.</p><p class="meta">Industry average is around 80%.</p></div>
         </div>
         <div class="form-grid">
@@ -1063,7 +1065,41 @@
       $("#publish-ev").onclick = () => saveEv("pending");
       $("#draft-ev").onclick = () => saveEv("draft");
     } else if (tab === "tickets") {
-      main.innerHTML = `<h1>Ticket types</h1>${mine.filter((e) => e.status === "published").map((e) => `<div class="panel"><b>${e.title}</b>${e.tickets.map((t) => `<div class="summary-row"><span>${t.name} · €${t.price}</span><span>${t.sold}/${t.qty} sold</span></div>`).join("")}</div>`).join("")}`;
+      const ev = eventById(state.ticketEventId || "tech-summit") || mine[0];
+      const sold = ev.tickets.reduce((s, t) => s + t.sold, 0);
+      const qty = ev.tickets.reduce((s, t) => s + t.qty, 0);
+      const gross = ev.tickets.reduce((s, t) => s + t.sold * t.price, 0);
+      main.innerHTML = `<div class="section-head"><div><h1>Ticket types</h1><select id="ticket-event">${mine.map((e) => `<option value="${e.id}" ${e.id === ev.id ? "selected" : ""}>${e.title} · ${fmtShort(e.date)}</option>`).join("")}</select></div><a class="btn btn-outline" href="#organizer/create">Edit event</a></div>
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat-card"><small>Sold</small><b>${sold}</b><small>of ${qty} capacity</small></div>
+          <div class="stat-card"><small>Available</small><b>${qty - sold}</b><small>${Math.round(((qty - sold) / qty) * 100)}% remaining</small></div>
+          <div class="stat-card"><small>Gross ticket value</small><b>${money(gross)}</b><small>At current prices</small></div>
+        </div>
+        ${ev.tickets.map((t) => {
+          const left = Math.max(0, t.qty - t.sold);
+          const pct = t.qty ? Math.round((t.sold / t.qty) * 100) : 0;
+          return `<div class="tier-editor"><div class="section-head"><b>${t.name} · €${t.price}</b><span class="status ${t.soldOut || left === 0 ? "bad" : "ok"}">${t.soldOut || left === 0 ? "Sold out" : "On sale"}</span></div>
+            <div class="meta">${t.sold} sold · ${left} left · ${pct}%</div>
+            <div class="progress"><i style="width:${pct}%"></i></div>
+            <div class="form-grid" style="grid-template-columns:1.2fr .7fr .7fr"><div class="field"><label>Name</label><input data-tier="${t.id}" data-field="name" value="${t.name}" /></div><div class="field"><label>Price (€)</label><input data-tier="${t.id}" data-field="price" value="${t.price}" /></div><div class="field"><label>Quantity</label><input data-tier="${t.id}" data-field="qty" value="${t.qty}" /></div></div>
+            <div class="field"><label>Description</label><input data-tier="${t.id}" data-field="desc" value="${t.desc || ""}" /></div>
+            <button class="btn btn-dark" data-save-tier="${t.id}">Save</button>
+            <button class="btn btn-outline" data-pause-tier="${t.id}">${t.paused ? "Resume sales" : "Pause sales"}</button></div>`;
+        }).join("")}`;
+      $("#ticket-event").onchange = (e) => { state.ticketEventId = e.target.value; organizer("tickets"); };
+      $$("[data-save-tier]").forEach((b) => b.onclick = () => {
+        const t = ev.tickets.find((x) => x.id === b.dataset.saveTier);
+        t.name = $(`[data-tier="${t.id}"][data-field="name"]`).value;
+        t.price = Number($(`[data-tier="${t.id}"][data-field="price"]`).value || 0);
+        t.qty = Number($(`[data-tier="${t.id}"][data-field="qty"]`).value || t.qty);
+        t.desc = $(`[data-tier="${t.id}"][data-field="desc"]`).value;
+        save(); toast("Ticket type saved"); organizer("tickets");
+      });
+      $$("[data-pause-tier]").forEach((b) => b.onclick = () => {
+        const t = ev.tickets.find((x) => x.id === b.dataset.pauseTier);
+        t.paused = !t.paused;
+        save(); organizer("tickets");
+      });
     } else if (tab === "attendees") {
       main.innerHTML = `<div class="section-head"><div><h1>Attendees</h1><p class="meta">Everyone holding a ticket for your events.</p></div><button class="btn btn-outline" id="csv">Export CSV</button></div>
         <table class="table"><thead><tr><th>ATTENDEE</th><th>TICKET</th><th>CODE</th><th>EVENT</th><th>STATUS</th></tr></thead><tbody>
@@ -1079,8 +1115,23 @@
     } else if (tab === "checkin") {
       checkinView(main);
     } else if (tab === "analytics") {
-      main.innerHTML = `<h1>Analytics</h1><div class="stat-grid"><div class="stat-card dark"><small>Revenue</small><b>€17,415</b></div><div class="stat-card"><small>Tickets sold</small><b>1,212</b></div><div class="stat-card"><small>Conversion</small><b>4.8%</b></div></div>
-        <div class="panel"><b>Sales by event</b><div class="bars">${mine.filter((e)=>e.status!=="draft").map((e) => `<div><span>${e.title}</span><i style="width:${Math.min(100, e.going / 8)}%"></i><span>${e.going}</span></div>`).join("")}</div></div>`;
+      main.innerHTML = `<div class="section-head"><div><h1>Analytics</h1><p class="meta">Ticket sales, revenue and attendance across your events.</p></div><div class="tabs"><button>7 days</button><button class="on">30 days</button><button>90 days</button></div></div>
+        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr)">
+          <div class="stat-card dark"><small>Revenue (30d)</small><b>€9,980.00</b><small>+18% vs previous 30 days</small></div>
+          <div class="stat-card"><small>Tickets sold (30d)</small><b>660</b><small>399 bookings</small></div>
+          <div class="stat-card"><small>Avg. order value</small><b>€33.38</b></div>
+          <div class="stat-card"><small>Check-in rate</small><b>88%</b><small>Past events</small></div>
+        </div>
+        <div class="form-grid" style="margin-top:16px">
+          <div class="panel"><div class="section-head"><b>Revenue</b><span class="meta">Organizer share, excl. fees</span></div>${lineChart([220,480,610,300,280,520,700,340,300,460,280,250,740,200,360,180,500,240])}</div>
+          <div class="panel"><b>Tickets sold per day</b><div class="chart">${[18,28,22,34,16,20,42,26,14,24,30,18,36,22,28,12,40,16,22,34,18,26,14,38,20,12,30,44].map((h, i, arr) => `<i style="height:${h * 2}%;${i === arr.length - 1 ? "background:#111" : ""}"></i>`).join("")}</div></div>
+        </div>
+        <div class="form-grid">
+          <div class="panel"><b>Revenue by ticket type</b><div class="bars">
+            ${[["General Admission", 7035, 469],["Standard", 2475, 99],["VIP", 2415, 69],["General", 2400, 240],["Business", 1440, 24],["Early Bird", 1000, 100]].map(([n, v, q]) => `<div><span>${n}</span><i style="width:${v / 80}%"></i><span>${q} · ${money(v)}</span></div>`).join("")}
+          </div></div>
+          <div class="panel"><div class="section-head"><b>When people buy</b><span class="meta">Tickets by weekday</span></div><div class="chart">${[["Mon",62],["Tue",70],["Wed",74],["Thu",66],["Fri",64],["Sat",52],["Sun",48]].map(([d, h]) => `<i title="${d}" style="height:${h}%;${d === "Sun" ? "background:#111" : ""}"></i>`).join("")}</div><div class="meta" style="display:flex;justify-content:space-between"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div></div>
+        </div>`;
     } else if (tab === "reviews") {
       main.innerHTML = `<h1>Reviews</h1><p class="meta">What attendees say about your events. Replies are public.</p>
         <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)"><div class="stat-card dark"><small>Average rating</small><b>4.4</b></div><div class="stat-card"><small>Reviews</small><b>14</b></div><div class="stat-card"><small>Awaiting reply</small><b>12</b></div></div>
@@ -1106,17 +1157,20 @@
     main.innerHTML = `<h1>QR check-in</h1><p class="meta">Scan tickets at the door. Every scan is verified on the server.</p>
       <div class="results-bar"><select id="scan-event">${scanEvents.map((e) => `<option value="${e.id}" ${e.id === selected.id ? "selected" : ""}>${e.title} · ${fmtShort(e.date)}</option>`).join("")}</select><a href="#organizer/attendees">Guest list</a></div>
       <div class="alert warn">This event starts tomorrow. You can still test check-in now — scanned tickets will be marked as used.</div>
-      <p><b>${state.checkedIn} of 638 guests checked in</b></p>
+      <div class="section-head"><p><b>${state.checkedIn} of 638 guests checked in</b></p><span class="meta">${Math.round((state.checkedIn / 638) * 100)}%</span></div>
       <div class="progress"><i style="width:${(state.checkedIn / 638) * 100}%"></i></div>
       <div class="scanner" style="margin-top:16px">
         <div>
           <div class="viewfinder" id="finder">
-            <div><div class="frame"></div><p>Scan ticket QR codes with your camera</p><button class="btn btn-lime" id="start-scan">Start scanner</button></div>
+            <div><div class="frame"></div><p>Scan ticket QR codes with your camera</p><p class="meta">Allow camera access when your browser asks.</p><button class="btn btn-lime" id="start-scan">Start scanner</button></div>
           </div>
           <div class="panel"><label>Enter ticket code manually</label><div style="display:flex;gap:8px"><input id="manual-code" placeholder="ABCD-EFGH-JKLM-NPQR" /><button class="btn btn-dark" id="verify-code">Verify</button></div></div>
           <div id="scan-alert"></div>
         </div>
-        <div class="panel"><b>This session</b><div class="scan-log" id="scan-log">${state.scanLog.map((s) => `<div class="alert ${s.kind}">${s.text}</div>`).join("") || "<p class='meta'>No scans yet.</p>"}</div></div>
+        <div>
+          <div class="panel" style="text-align:center"><div style="font-size:28px">▣</div><b>Ready to scan</b><p class="meta">Point the camera at a ticket QR code. Results appear here instantly.</p></div>
+          <div class="panel"><div class="section-head"><b>This session</b><span class="meta">${state.scanLog.length} scans</span></div><div class="scan-log" id="scan-log">${state.scanLog.map((s) => `<div class="alert ${s.kind}">${s.text}</div>`).join("") || "<p class='meta'>No scans yet.</p>"}</div></div>
+        </div>
       </div>`;
     $("#scan-event").onchange = (e) => { state.scanEventId = e.target.value; checkinView(main); };
     const norm = (code) => String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -1201,8 +1255,14 @@
       main.innerHTML = `<h1>Users</h1><p class="meta">169 accounts · 161 attendees · 7 organizers · 1 admins · 1 suspended</p>
         <div class="results-bar"><input class="explore-search" style="margin:0;max-width:280px" placeholder="Search name, email or city" /><button class="btn btn-dark">Search</button></div>
         <table class="table"><thead><tr><th>USER</th><th>ROLE</th><th>CITY</th><th>BOOKINGS</th><th>JOINED</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>
-          ${rows.map((u) => `<tr><td><span class="avatar">${u.initials}</span> <b>${u.name}</b><div class="meta">${u.email}</div></td><td><span class="status ${u.role === "organizer" ? "warn" : "ok"}">${u.role.toUpperCase()}</span></td><td>${u.city}</td><td>${u.bookings || 0}<div class="meta">${u.spent != null ? money(u.spent) : ""}</div></td><td>${u.joined}<div class="meta">Last login ${u.lastLogin}</div></td><td><span class="status ok">Active</span></td><td><button class="btn btn-outline">Suspend</button></td></tr>`).join("")}
+          ${rows.map((u) => `<tr><td><span class="avatar">${u.initials}</span> <b>${u.name}</b><div class="meta">${u.email}</div></td><td><span class="status ${u.role === "organizer" ? "warn" : "ok"}">${u.role.toUpperCase()}</span></td><td>${u.city}</td><td>${u.bookings || 0}<div class="meta">${u.spent != null ? money(u.spent) : ""}</div></td><td>${u.joined}<div class="meta">Last login ${u.lastLogin}</div></td><td><span class="status ${u.status === "suspended" ? "bad" : "ok"}">${u.status === "suspended" ? "Suspended" : "Active"}</span></td><td><button class="btn btn-outline" data-suspend="${u.id}">${u.status === "suspended" ? "Unsuspend" : "Suspend"}</button></td></tr>`).join("")}
         </tbody></table>`;
+      $$("[data-suspend]").forEach((b) => b.onclick = () => {
+        const u = userById(b.dataset.suspend);
+        u.status = u.status === "suspended" ? "active" : "suspended";
+        toast(u.status === "suspended" ? "User suspended" : "User restored");
+        admin("users");
+      });
     } else if (tab === "organizers") {
       main.innerHTML = `<h1>Organizers</h1><p class="meta">Approve applications and keep an eye on every organizer's performance.</p>
         <div class="panel"><b>Pending applications · 1</b><div class="summary-row"><span><b>Dukagjini Culture Lab</b><br><small>Liridona Dukagjini · Peja</small></span><button class="btn btn-coral" id="approve-org2">Approve</button></div></div>
@@ -1212,21 +1272,35 @@
       $("#approve-org2").onclick = () => { org("dcl").status = "approved"; toast("Approved"); admin("organizers"); };
     } else if (tab === "events") {
       const all = state.events;
+      const adminStatus = (e) => e.status === "ended" ? "published" : e.status;
+      const row = (e) => {
+        const sold = e.tickets.reduce((s, t) => s + t.sold, 0);
+        const gross = e.tickets.reduce((s, t) => s + t.sold * t.price, 0);
+        const actions = e.status === "pending"
+          ? `<button class="btn btn-coral" data-approve="${e.id}">Approve</button> <button class="btn btn-outline" data-reject="${e.id}">Reject</button>`
+          : e.status === "published" ? `<button class="btn btn-outline" data-cancel="${e.id}">Cancel</button>` : `<a href="#event/${e.id}">View</a>`;
+        return `<tr><td><b>${e.title}</b> ${e.featured ? "★ Featured" : ""}<div class="meta">${cat(e.category).name} · ${e.city}</div></td><td>${org(e.organizerId)?.name || ""}</td><td>${fmtDate(e.date)}<div class="meta">${e.start}</div></td><td>${sold}</td><td>${money(gross)}</td><td><span class="status ${e.status==="published"||e.status==="ended"?"ok":e.status==="pending"?"warn":"bad"}">${e.status === "ended" ? "Published" : e.status}</span></td><td>${actions}</td></tr>`;
+      };
+      const tabs = [["all","All"],["pending","Pending"],["published","Published"],["draft","Drafts"],["rejected","Rejected"],["cancelled","Cancelled"]];
       main.innerHTML = `<h1>Events</h1><p class="meta">Approve, feature, reject or cancel events across the platform.</p>
-        <div class="tabs"><button class="on" data-admin-ev="all">All ${all.length}</button><button data-admin-ev="pending">Pending ${all.filter((e)=>e.status==="pending").length}</button><button data-admin-ev="published">Published ${all.filter((e)=>e.status==="published").length}</button></div>
-        <table class="table"><thead><tr><th>EVENT</th><th>ORGANIZER</th><th>DATE</th><th>SOLD</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody id="admin-event-rows">
-          ${all.map((e) => `<tr><td><b>${e.title}</b> ${e.featured ? "★ Featured" : ""}<div class="meta">${cat(e.category).name} · ${e.city}</div></td><td>${org(e.organizerId)?.name || ""}</td><td>${fmtDate(e.date)}</td><td>${e.tickets.reduce((s,t)=>s+t.sold,0)}</td><td><span class="status ${e.status==="published"?"ok":e.status==="pending"?"warn":"bad"}">${e.status}</span></td><td>${e.status==="pending"?`<button class="btn btn-coral" data-approve="${e.id}">Approve</button>`:`<a href="#event/${e.id}">View</a>`}</td></tr>`).join("")}
+        <div class="tabs">${tabs.map(([id, label], i) => `<button class="${i === 0 ? "on" : ""}" data-admin-ev="${id}">${label} ${id === "all" ? all.length : all.filter((e) => adminStatus(e) === id || (id === "published" && e.status === "ended")).length}</button>`).join("")}</div>
+        <table class="table"><thead><tr><th>EVENT</th><th>ORGANIZER</th><th>DATE</th><th>SOLD</th><th>GROSS</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody id="admin-event-rows">
+          ${all.map(row).join("")}
         </tbody></table>`;
-      const bindApprove = () => $$("[data-approve]").forEach((b) => b.onclick = () => { eventById(b.dataset.approve).status = "published"; save(); admin("events"); });
+      const bindAdminEvents = () => {
+        $$("[data-approve]").forEach((b) => b.onclick = () => { eventById(b.dataset.approve).status = "published"; save(); toast("Event approved"); admin("events"); });
+        $$("[data-reject]").forEach((b) => b.onclick = () => { eventById(b.dataset.reject).status = "rejected"; save(); toast("Event rejected"); admin("events"); });
+        $$("[data-cancel]").forEach((b) => b.onclick = () => { eventById(b.dataset.cancel).status = "cancelled"; save(); toast("Event cancelled"); admin("events"); });
+      };
       $$("[data-admin-ev]").forEach((btn) => btn.onclick = () => {
         $$("[data-admin-ev]").forEach((x) => x.classList.remove("on"));
         btn.classList.add("on");
         const kind = btn.dataset.adminEv;
-        const list = kind === "all" ? all : all.filter((e) => e.status === kind);
-        $("#admin-event-rows").innerHTML = list.map((e) => `<tr><td><b>${e.title}</b> ${e.featured ? "★ Featured" : ""}<div class="meta">${cat(e.category).name} · ${e.city}</div></td><td>${org(e.organizerId)?.name || ""}</td><td>${fmtDate(e.date)}</td><td>${e.tickets.reduce((s,t)=>s+t.sold,0)}</td><td><span class="status ${e.status==="published"?"ok":e.status==="pending"?"warn":"bad"}">${e.status}</span></td><td>${e.status==="pending"?`<button class="btn btn-coral" data-approve="${e.id}">Approve</button>`:`<a href="#event/${e.id}">View</a>`}</td></tr>`).join("") || `<tr><td colspan="6">No events in this tab.</td></tr>`;
-        bindApprove();
+        const list = kind === "all" ? all : all.filter((e) => kind === "published" ? (e.status === "published" || e.status === "ended") : e.status === kind);
+        $("#admin-event-rows").innerHTML = list.map(row).join("") || `<tr><td colspan="7">No events in this tab.</td></tr>`;
+        bindAdminEvents();
       });
-      bindApprove();
+      bindAdminEvents();
     } else if (tab === "categories") {
       main.innerHTML = `<div class="section-head"><div><h1>Categories</h1><p class="meta">Organize how people discover events.</p></div><button class="btn btn-coral">+ New category</button></div>
         <table class="table"><thead><tr><th>CATEGORY</th><th>SLUG</th><th>EVENTS</th><th>ORDER</th><th>STATUS</th><th></th></tr></thead><tbody>
@@ -1238,9 +1312,12 @@
       main.innerHTML = `<h1>Bookings</h1><table class="table"><thead><tr><th>BOOKING</th><th>EVENT</th><th>TOTAL</th><th>STATUS</th><th></th></tr></thead><tbody>${state.bookings.map((b) => `<tr><td>${b.id}</td><td>${eventById(b.eventId)?.title}</td><td>${money(b.total)}</td><td>${b.status}</td><td><button class="btn btn-outline" data-refund="${b.id}">Refund</button></td></tr>`).join("")}</tbody></table>`;
       $$("[data-refund]").forEach((btn) => btn.onclick = () => { const b = state.bookings.find((x) => x.id === btn.dataset.refund); b.status = "refunded"; save(); toast("Refund issued"); admin("bookings"); });
     } else if (tab === "reviews") {
-      main.innerHTML = `<h1>Reviews</h1>${eventById("autumn-sounds").reviews.map((r) => `<div class="panel"><b>${r.name}</b> · ${r.stars}★<p>${r.body}</p><button class="btn btn-outline">Hide review</button></div>`).join("")}`;
+      main.innerHTML = `<h1>Reviews</h1>${eventById("autumn-sounds").reviews.map((r, i) => r.hidden ? "" : `<div class="panel"><b>${r.name}</b> · ${r.stars}★<p>${r.body}</p><button class="btn btn-outline" data-hide="${i}">Hide review</button></div>`).join("") || "<p>No visible reviews.</p>"}`;
+      $$("[data-hide]").forEach((b) => b.onclick = () => { eventById("autumn-sounds").reviews[Number(b.dataset.hide)].hidden = true; save(); toast("Review hidden"); admin("reviews"); });
     } else if (tab === "reports") {
-      main.innerHTML = `<h1>Reports</h1><div class="panel"><b>Open reports · 2</b><p>Spam listing reported on a nightlife event.</p><p>Incorrect venue pin on a workshop.</p><button class="btn btn-coral">Mark resolved</button></div>`;
+      main.innerHTML = `<h1>Reports</h1><div class="panel"><b>Open reports · 2</b><p>Spam listing reported on a nightlife event.</p><p>Incorrect venue pin on a workshop.</p><button class="btn btn-coral" id="resolve-reports">Mark resolved</button> <button class="btn btn-outline" id="dismiss-reports">Dismiss</button></div>`;
+      $("#resolve-reports").onclick = () => { toast("Reports resolved"); $("#resolve-reports").closest(".panel").innerHTML = "<b>Open reports · 0</b><p>No open reports.</p>"; };
+      $("#dismiss-reports").onclick = () => { toast("Reports dismissed"); $("#dismiss-reports").closest(".panel").innerHTML = "<b>Open reports · 0</b><p>No open reports.</p>"; };
     } else if (tab === "activity") {
       main.innerHTML = `<h1>Activity log</h1><table class="table"><thead><tr><th>USER</th><th>ACTION</th><th>WHEN</th></tr></thead><tbody>${D.activity.map((a) => `<tr><td>${a.who}</td><td>${a.action} · ${a.text}</td><td>${a.time}</td></tr>`).join("")}</tbody></table>`;
     } else if (tab === "notifications") {
@@ -1271,6 +1348,7 @@
     $$("#bot-quick button").forEach((b) => b.onclick = () => answer(b.textContent));
     $("#bot-form").onsubmit = (e) => { e.preventDefault(); const v = $("#bot-input").value.trim(); if (v) answer(v); $("#bot-input").value = ""; };
     $("#bot-launch").onclick = () => $("#bot").classList.toggle("open");
+    $("#bot-close").onclick = () => $("#bot").classList.remove("open");
   }
 
   function parseHash() {
