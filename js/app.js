@@ -90,6 +90,7 @@
 
   const state = load();
   let map;
+  let mapTimer;
 
   function currentUser() {
     if (state.role === "attendee") return userById("arta");
@@ -604,13 +605,14 @@
   function initMap(e) {
     const el = $("#map");
     if (!el || !window.L) return;
+    clearTimeout(mapTimer);
     if (map) { map.remove(); map = null; }
     map = L.map(el).setView([e.lat, e.lng], 14);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors"
     }).addTo(map);
     L.marker([e.lat, e.lng]).addTo(map).bindPopup(e.venue);
-    setTimeout(() => { if (map) map.invalidateSize(); }, 200);
+    mapTimer = setTimeout(() => { if (map) map.invalidateSize(); }, 200);
   }
 
   function checkout(id) {
@@ -1281,7 +1283,7 @@
     header();
     footer();
     const { a, b } = parseHash();
-    if (map && a !== "event") { map.remove(); map = null; }
+    if (map && a !== "event") { clearTimeout(mapTimer); map.remove(); map = null; }
     const section = { categories: "categories", how: "how", organizers: "organizers" }[a];
     if (a === "home" || section) home();
     else if (a === "explore") explore();
